@@ -1,16 +1,10 @@
-// A spinning PS1-style rat for a page background.
-//
-//   import { mountRat } from './rat-background.js';
-//   const rat = await mountRat(document.querySelector('canvas'), { model: 'assets/rat.glb' });
-//
-// The canvas is transparent, so the page's own background shows through.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERT = /* glsl */ `
+const VERT = `
   uniform vec2 res;
   uniform float snap;
-  varying vec3 vUvw;      // uv * w, w: undoes perspective correction (affine warp)
+  varying vec3 vUvw;
   varying vec3 vView;
   void main() {
     vec4 view = modelViewMatrix * vec4(position, 1.0);
@@ -22,7 +16,7 @@ const VERT = /* glsl */ `
     gl_Position = clip;
   }`;
 
-const FRAG = /* glsl */ `
+const FRAG = `
   uniform sampler2D map;
   uniform vec3 keyDir, keyColor, rimDir, rimColor, ambient;
   uniform float levels;
@@ -31,22 +25,21 @@ const FRAG = /* glsl */ `
   void main() {
     vec4 t = texture2D(map, vUvw.xy / vUvw.z);
     if (t.a < 0.5) discard;
-    vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));   // one normal per polygon
+    vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));
     vec3 light = ambient
       + keyColor * max(dot(n, keyDir), 0.0)
       + rimColor * pow(max(dot(n, rimDir), 0.0), 1.5);
-    float peak = max(light.r, max(light.g, light.b));      // few light steps, so facets separate
+    float peak = max(light.r, max(light.g, light.b));
     light *= floor(peak * 9.0 + 0.5) / 9.0 / peak;
     vec3 c = t.rgb * light;
-    c = floor(c * levels + 0.5) / levels;                  // 15-bit colour, no dither: flat faces
+    c = floor(c * levels + 0.5) / levels;
     gl_FragColor = vec4(c, 1.0);
   }`;
 
-// A soft-edged blob on the floor, faded with an ordered dither
-const SHADOW_VERT = /* glsl */ `
+const SHADOW_VERT = `
   varying vec2 vPos;
   void main() { vPos = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const SHADOW_FRAG = /* glsl */ `
+const SHADOW_FRAG = `
   uniform vec3 color;
   varying vec2 vPos;
   float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
@@ -58,16 +51,16 @@ const SHADOW_FRAG = /* glsl */ `
 
 const DEFAULTS = {
   model: 'assets/rat.glb',
-  pixelSize: 4,           // CSS pixels per rendered pixel: higher is crunchier
+  pixelSize: 4,
   secondsPerTurn: 9,
-  tilt: 0.2,              // camera height above the rat, in radians
-  zoom: 1,                // 1 fits the whole rat, tail included
-  offset: [0, 0],         // shift right and down, as a fraction of the canvas
+  tilt: 0.2,
+  zoom: 1,
+  offset: [0, 0],
   startAngle: 0.6,
-  jitter: 1,              // vertex snapping, 0 turns the wobble off
-  drag: true,             // let visitors spin it by hand
-  dragTarget: null,       // element that listens for drags (default: the canvas)
-  shadow: '#101a78',      // colour of the floor shadow, or null for none
+  jitter: 1,
+  drag: true,
+  dragTarget: null,
+  shadow: '#101a78',
   key: '#fff1dc',
   rim: '#8fa2ff',
   ambient: '#988a94',
@@ -81,7 +74,6 @@ const vec = (hex, k = 1) => {
 export async function mountRat(canvas, options = {}) {
   const o = { ...DEFAULTS, ...options };
   const loader = new GLTFLoader();
-  // Decode the texture through <img>: the default fetches a blob: URL, which strict CSPs block
   loader.register((parser) => {
     parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
     return { name: 'img-textures' };
@@ -90,8 +82,8 @@ export async function mountRat(canvas, options = {}) {
   const source = gltf.scene.getObjectByProperty('isMesh', true);
 
   const map = source.material.map;
-  map.colorSpace = THREE.NoColorSpace;      // light in gamma space, as the hardware did
-  map.magFilter = map.minFilter = THREE.LinearFilter;     // texels are about screen-pixel size: blend, don't sparkle
+  map.colorSpace = THREE.NoColorSpace;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
   map.generateMipmaps = false;
   map.needsUpdate = true;
 
@@ -108,7 +100,7 @@ export async function mountRat(canvas, options = {}) {
   };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(source.geometry, material);
-  mesh.position.y = -0.62;                  // spin about the body, not the feet
+  mesh.position.y = -0.62;
   const spinner = new THREE.Group().add(mesh);
   let blob = null;
   if (o.shadow) {
@@ -132,7 +124,6 @@ export async function mountRat(canvas, options = {}) {
     renderer.setSize(w, h, false);
     uniforms.res.value.set(w, h);
     camera.aspect = w / h;
-    // The turning rat sweeps a cylinder about 4.2 wide and 2 tall
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.max(2.1 / (half * camera.aspect), 1.15 / half) / o.zoom;
     camera.position.set(0, Math.sin(o.tilt) * dist, Math.cos(o.tilt) * dist);
@@ -155,7 +146,7 @@ export async function mountRat(canvas, options = {}) {
     last = now;
     if (!grab) {
       const cruise = calm.matches ? 0 : (Math.PI * 2) / o.secondsPerTurn;
-      velocity += (cruise - velocity) * Math.min(1, dt * 1.5);   // ease back after a flick
+      velocity += (cruise - velocity) * Math.min(1, dt * 1.5);
       angle += velocity * dt;
     }
     draw();
@@ -185,7 +176,7 @@ export async function mountRat(canvas, options = {}) {
   };
   const up = (e) => { if (grab && e.pointerId === grab.id) { grab = null; wake(); } };
   if (o.drag) {
-    target.style.touchAction = 'pan-y';     // sideways drags spin, vertical ones scroll
+    target.style.touchAction = 'pan-y';
     target.addEventListener('pointerdown', down);
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
