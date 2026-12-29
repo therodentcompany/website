@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>the rodent company.</title>
+    <link rel="icon" type="image/png" href="assets/icon-128.png" />
     <meta
       name="claude:search"
       content="A full-screen black landing page for the rodent company: the name and a short mission manifesto local, open AI above a low-poly 3D rat, slowly spinning and drawn like a PlayStation 1 game. Drag sideways to spin the rat. Also known as the spinning rat, rotating rat or horizontally spinning rat."
@@ -194,7 +195,7 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
         }
       }
@@ -203,7 +204,7 @@
   <body>
     <main class="page">
       <a class="nav-brand" href="#home" aria-label="the rodent company, home">
-        <img src="assets/icon-1024.png" alt="" width="36" height="36" />
+        <img src="assets/icon-128.png" alt="" width="36" height="36" />
       </a>
       <h1>the rodent company.</h1>
       <nav class="navbar" aria-label="Main navigation">
@@ -241,7 +242,6 @@
       const rat = await mountRat(document.getElementById("rat"), {
         model: "assets/rat.glb",
         startAngle: 4.0,
-        shadow: null,
         ...framing(),
         ...(angle !== null && { startAngle: +angle, secondsPerTurn: Infinity }),
       });

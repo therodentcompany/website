@@ -36,19 +36,6 @@ const FRAG = `
     gl_FragColor = vec4(c, 1.0);
   }`;
 
-const SHADOW_VERT = `
-  varying vec2 vPos;
-  void main() { vPos = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const SHADOW_FRAG = `
-  uniform vec3 color;
-  varying vec2 vPos;
-  float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-  float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-  void main() {
-    if ((1.0 - length(vPos)) * 2.2 <= bayer4(gl_FragCoord.xy)) discard;
-    gl_FragColor = vec4(color, 1.0);
-  }`;
-
 const DEFAULTS = {
   model: "assets/rat.glb",
   pixelSize: 4,
@@ -59,8 +46,6 @@ const DEFAULTS = {
   startAngle: 0.6,
   jitter: 1,
   drag: true,
-  dragTarget: null,
-  shadow: "#101a78",
   key: "#fff1dc",
   rim: "#8fa2ff",
   ambient: "#988a94",
@@ -109,19 +94,6 @@ export async function mountRat(canvas, userOptions = {}) {
   const mesh = new THREE.Mesh(source.geometry, material);
   mesh.position.y = -0.62;
   const spinner = new THREE.Group().add(mesh);
-  let blob = null;
-  if (config.shadow) {
-    blob = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 1.15).rotateX(-Math.PI / 2),
-      new THREE.ShaderMaterial({
-        uniforms: { color: { value: vec(config.shadow) } },
-        vertexShader: SHADOW_VERT,
-        fragmentShader: SHADOW_FRAG,
-      }),
-    );
-    blob.position.set(0.1, -0.64, 0);
-    spinner.add(blob);
-  }
   const scene = new THREE.Scene().add(spinner);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
   const renderer = new THREE.WebGLRenderer({
@@ -204,13 +176,8 @@ export async function mountRat(canvas, userOptions = {}) {
     run();
   };
 
-  const target = config.dragTarget || canvas;
   const down = (e) => {
-    if (
-      e.button ||
-      e.target.closest("a, button, input, textarea, select, label")
-    )
-      return;
+    if (e.button) return;
     grab = { x: e.clientX, t: e.timeStamp, id: e.pointerId };
     velocity = 0;
     wake();
@@ -234,8 +201,8 @@ export async function mountRat(canvas, userOptions = {}) {
     }
   };
   if (config.drag) {
-    target.style.touchAction = "pan-y";
-    target.addEventListener("pointerdown", down);
+    canvas.style.touchAction = "pan-y";
+    canvas.addEventListener("pointerdown", down);
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", up);
@@ -254,32 +221,5 @@ export async function mountRat(canvas, userOptions = {}) {
   if (!calm.matches) velocity = (Math.PI * 2) / config.secondsPerTurn;
   run();
 
-  return {
-    set,
-    get angle() {
-      return angle;
-    },
-    set angle(a) {
-      angle = a;
-      draw();
-    },
-    destroy() {
-      cancelAnimationFrame(raf);
-      visible = false;
-      sizes.disconnect();
-      sight.disconnect();
-      document.removeEventListener("visibilitychange", wake);
-      calm.removeEventListener("change", wake);
-      target.removeEventListener("pointerdown", down);
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      removeEventListener("pointercancel", up);
-      source.geometry.dispose();
-      blob?.geometry.dispose();
-      blob?.material.dispose();
-      map.dispose();
-      material.dispose();
-      renderer.dispose();
-    },
-  };
+  return { set };
 }
