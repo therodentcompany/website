@@ -133,8 +133,6 @@
       }
       .nav-list li:nth-child(1) .nav-link { animation-delay: 0.18s; }
       .nav-list li:nth-child(2) .nav-link { animation-delay: 0.31s; }
-      .nav-list li:nth-child(3) .nav-link { animation-delay: 0.44s; }
-      .nav-list li:nth-child(4) .nav-link { animation-delay: 0.57s; }
       .nav-link::after {
         content: "";
         position: absolute;
@@ -157,9 +155,41 @@
         transform: scaleX(1);
       }
 
+      /* contact: click to copy the email address */
+      .contact {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 12px;
+      }
+      button.nav-link {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-family: inherit;
+        line-height: inherit;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .copied {
+        color: #f09a8c;
+        font-size: 16px;
+        opacity: 0;
+        transform: translateX(-10px);
+        transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .copied.show {
+        opacity: 1;
+        transform: none;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .nav-link {
           animation: none;
+        }
+        .copied {
+          transition: none;
         }
       }
       @media (max-width: 760px) {
@@ -209,10 +239,11 @@
       <h1>the rodent company.</h1>
       <nav class="navbar" aria-label="Main navigation">
         <ul class="nav-list">
-          <li><a class="nav-link" href="https://example.com/manifesto" target="_blank" rel="noopener">manifesto</a></li>
-          <li><a class="nav-link" href="https://example.com/work" target="_blank" rel="noopener">work</a></li>
           <li><a class="nav-link" href="https://example.com/research" target="_blank" rel="noopener">research</a></li>
-          <li><a class="nav-link" href="https://example.com/contact" target="_blank" rel="noopener">contact</a></li>
+          <li class="contact">
+            <button class="nav-link" id="contact" type="button" aria-label="contact, copy hi@therodentcompany.org">contact</button>
+            <span class="copied" id="copied" role="status"></span>
+          </li>
         </ul>
       </nav>
       <p class="belief">
@@ -229,6 +260,67 @@
       role="img"
       aria-label="A low-poly brown rat, slowly spinning"
     ></canvas>
+    <script>
+      (() => {
+        const EMAIL = "hi@therodentcompany.org";
+        const LABEL = "contact";
+        const NOISE = "abcdefghijklmnopqrstuvwxyz@.#%&*+=";
+        const button = document.getElementById("contact");
+        const status = document.getElementById("copied");
+        const calm = matchMedia("(prefers-reduced-motion: reduce)");
+        let frame, timer;
+
+        // Resolve the button text into `to`, left to right, through random characters.
+        const scramble = (to, ms) => {
+          cancelAnimationFrame(frame);
+          if (calm.matches) {
+            button.textContent = to;
+            return;
+          }
+          const from = button.textContent;
+          const start = performance.now();
+          const step = (now) => {
+            const t = Math.min(1, Math.max(0, (now - start) / ms));
+            const length = Math.round(from.length + (to.length - from.length) * t);
+            const solved = Math.floor(to.length * t);
+            let text = to.slice(0, solved);
+            while (text.length < length) {
+              text += NOISE[Math.floor(Math.random() * NOISE.length)];
+            }
+            button.textContent = text;
+            if (t < 1) frame = requestAnimationFrame(step);
+          };
+          frame = requestAnimationFrame(step);
+        };
+
+        const copy = async () => {
+          try {
+            await navigator.clipboard.writeText(EMAIL);
+            return true;
+          } catch {
+            return false;
+          }
+        };
+
+        button.addEventListener("click", async () => {
+          clearTimeout(timer);
+          status.classList.remove("show");
+          status.textContent = "";
+          scramble(EMAIL, 550);
+          const ok = await copy();
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            status.textContent = ok ? "copied!" : "couldn't copy";
+            status.classList.add("show");
+            // If copying failed, leave the address up longer so it can be read.
+            timer = setTimeout(() => {
+              status.classList.remove("show");
+              scramble(LABEL, 350);
+            }, ok ? 2000 : 8000);
+          }, calm.matches ? 0 : 550);
+        });
+      })();
+    </script>
     <script type="module">
       import { mountRat } from "./rat-background.js";
 
