@@ -6,11 +6,13 @@
     <meta name="description" content="smoltrino is a 3.77 GB open-weights language model that stays close to the 4.80 GB Neutrino-2, with a 2.60 GB version for reading and our own CUDA inference engine." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="canonical" href="https://therodentcompany.org/smoltrino/" />
+    <meta name="theme-color" content="#000000" />
     <meta property="og:title" content="smoltrino" />
     <meta property="og:description" content="a 3.77 GB open-weights model, a 2.60 GB reader and the engine that runs them." />
     <meta property="og:url" content="https://therodentcompany.org/smoltrino/" />
     <meta property="og:type" content="article" />
     <link rel="icon" type="image/png" href="../assets/icon-128.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;1,400&family=Kelly+Slab&display=swap" />
     <style>
@@ -26,7 +28,7 @@
         --neutrino: #77706c;
       }
       * { box-sizing: border-box; }
-      html { background: #000; scroll-padding-top: 24px; }
+      html { background: #000; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
       body {
         margin: 0;
         color: var(--text);
@@ -40,15 +42,8 @@
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
       .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 500; }
       .brand img { display: block; width: 36px; height: 36px; border-radius: 6px; }
-      header { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 32px; align-items: center; margin-top: 40px; }
-      h1 { margin: 0 0 16px; color: var(--ink); font: 400 clamp(48px, 9vw, 84px)/0.95 "Kelly Slab", serif; }
       .lead { margin: 0; color: var(--ink); font-size: clamp(20px, 2.6vw, 25px); line-height: 1.35; font-weight: 500; text-wrap: pretty; }
-      #rat { display: block; width: 260px; height: 220px; }
       .links { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
-      .links a { display: block; padding: 9px 16px; border: 1px solid #55423e; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 500; transition: border-color 0.2s, background 0.2s; }
-      .links a:hover { border-color: var(--accent); background: #1d1210; }
-      .links .main { background: var(--accent); border-color: var(--accent); color: #1a0b08; }
-      .links .main:hover { background: #ffb5a9; }
       h2 { margin: 72px 0 12px; color: var(--ink); font: 400 clamp(28px, 4vw, 36px)/1.1 "Kelly Slab", serif; text-wrap: balance; }
       h3 { margin: 32px 0 6px; color: var(--ink); font-size: 18px; font-weight: 600; }
       p, ul { margin: 0 0 16px; max-width: 68ch; }
@@ -77,41 +72,78 @@
       code { font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #efe7e2; }
       footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
       @media (max-width: 700px) {
-        header { grid-template-columns: 1fr; }
-        #rat { width: 180px; height: 150px; order: -1; margin-left: -20px; }
         .row { grid-template-columns: 1fr; gap: 6px; }
         .row small { display: inline; margin-left: 6px; }
       }
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    </style>
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-        }
+      ::selection { background: var(--accent); color: #1a0b08; }
+      .skip { position: absolute; left: -999px; }
+      .skip:focus { left: 16px; top: 16px; z-index: 2; padding: 8px 14px; background: #000; }
+      h1 { margin: 44px 0 14px; color: var(--ink); font: 400 clamp(52px, 10vw, 92px)/0.95 "Kelly Slab", serif; }
+      .lead { max-width: 34em; }
+      .links a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #55423e; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 500; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1); }
+      .links a.main { background: var(--accent); border-color: var(--accent); color: #1a0b08; }
+      .links a:active, .pick label:active, .copy:active { transform: scale(0.97); }
+      @media (hover: hover) and (pointer: fine) {
+        .links a:hover { border-color: var(--accent); background: #1d1210; }
+        .links a.main:hover { background: #ffb5a9; }
+        .pick label:hover { color: var(--ink); }
+        summary:hover, .copy:hover { color: var(--ink); }
       }
-    </script>
+      .map { margin: 56px 0 0; }
+      .pick { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 18px; padding: 0; border: 0; }
+      .pick input { position: absolute; opacity: 0; pointer-events: none; }
+      .pick label { display: flex; align-items: center; min-height: 44px; padding: 0 14px 0 12px; border: 1px solid transparent; border-radius: 6px; color: var(--soft); cursor: pointer; touch-action: manipulation; transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1); }
+      .pick label::before { content: ""; width: 12px; height: 12px; margin-right: 10px; border-radius: 3px; background: var(--c); }
+      .pick input:checked + label { color: var(--ink); border-color: var(--c); }
+      .pick input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
+      #map { display: block; width: 100%; image-rendering: pixelated; }
+      .map figcaption { display: grid; gap: 4px; margin-top: 16px; min-height: 84px; }
+      .map figcaption b { font-size: 18px; }
+      .read { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+      details { margin: 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      summary { min-height: 44px; padding: 10px 0; color: var(--accent); cursor: pointer; }
+      details .scroll { margin-top: 4px; }
+      .code { position: relative; }
+      .copy { position: absolute; top: 8px; right: 8px; min-width: 76px; min-height: 40px; border: 1px solid #55423e; border-radius: 6px; background: #110e0d; color: var(--text); font: 500 15px "Chakra Petch", sans-serif; cursor: pointer; transition: color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1); }
+      @media (max-width: 700px) {
+        .code pre { padding-top: 60px; }
+        .stack thead { position: absolute; left: -999px; }
+        .stack tr { display: grid; grid-template-columns: 1fr auto; padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .stack td { min-width: 0; padding: 0; border: 0; }
+        .stack td:last-child { grid-column: 1 / -1; }
+      }
+      @media (prefers-reduced-motion: reduce) { .links a, .pick label, .copy { transition: none; } .links a:active, .pick label:active, .copy:active { transform: none; } }
+    </style>
   </head>
   <body>
+    <a class="skip" href="#main">skip to content</a>
     <div class="page">
       <a class="brand" href="../"><img src="../assets/icon-128.png" alt="" width="36" height="36" />the rodent company.</a>
-      <main>
-        <header>
-          <div>
-            <h1>smoltrino</h1>
-            <p class="lead">a language model cut down to 3.77 GB that stays close to its 4.80 GB parent, and the engine we wrote to run it on one consumer graphics card.</p>
-          </div>
-          <canvas id="rat" role="img" aria-label="A low-poly brown rat, slowly spinning"></canvas>
-        </header>
+      <main id="main">
+        <h1 translate="no">smoltrino</h1>
+        <p class="lead">a language model cut down to 3.77&nbsp;GB that stays close to its 4.80&nbsp;GB parent, and the engine we wrote to run it on one consumer graphics card.</p>
         <ul class="links">
           <li><a class="main" href="https://huggingface.co/therodentcompany/smoltrino">get the weights</a></li>
           <li><a href="https://huggingface.co/therodentcompany/smoltrino-reader">smoltrino-reader</a></li>
           <li><a href="https://github.com/therodentcompany/smolcore">smolcore on github</a></li>
         </ul>
 
+        <figure class="map">
+          <fieldset class="pick">
+            <legend class="skip">show the experts kept in</legend>
+            <input type="radio" name="m" id="m-n" value="neutrino" /><label class="n" for="m-n">Neutrino-2, 4.80&nbsp;GB</label>
+            <input type="radio" name="m" id="m-s" value="smoltrino" checked /><label class="s" for="m-s">smoltrino, 3.77&nbsp;GB</label>
+            <input type="radio" name="m" id="m-r" value="reader" /><label class="r" for="m-r">smoltrino-reader, 2.60&nbsp;GB</label>
+          </fieldset>
+          <canvas id="map" role="img" aria-label="Map of the 3,072 experts in the model. Bright squares are kept whole, dim squares are trimmed and empty squares are removed."></canvas>
+          <figcaption>
+            <b id="says" role="status">smoltrino drops 685 of the 3,072 experts and trims others.</b>
+            <span class="read" id="read">each square is one expert, a small network inside the model. the brighter it is, the more of it we kept. first layer at the top, last at the bottom.</span>
+          </figcaption>
+        </figure>
+
         <h2>what we are releasing</h2>
-        <div class="scroll"><table>
+        <div><table class="stack">
           <thead><tr><th>name</th><th>size</th><th>what it is for</th></tr></thead>
           <tbody>
             <tr><td><a href="https://huggingface.co/therodentcompany/smoltrino">smoltrino</a></td><td>3.77 GB</td><td>an all-round model, made by cutting parts out of Fermion Research's Neutrino-2 (4.80 GB)</td></tr>
@@ -152,7 +184,7 @@
         <p>smolcore keeps the experts packed at 1 to 2 bits per weight and decodes them inside the GPU kernel, right when they are needed. on an RTX 5070, version 0.5.0 writes 138.5 tokens per second with smoltrino and reads a 2,019-token prompt in 0.63 seconds.</p>
         <h3>long chats need less memory, if you ask for it</h3>
         <p>this is the least free graphics memory that still ran one full chat of 131,072 tokens. by default smolcore needs more than Fermion's engine. with <code>--kv precise</code>, which keeps older chat history in 4 bits, it needs less.</p>
-        <div class="scroll"><table>
+        <div class="scroll" tabindex="0" role="region" aria-label="table, scrolls sideways"><table>
           <thead><tr><th>on an RTX 5070</th><th>default</th><th>with <code>--kv precise</code></th></tr></thead>
           <tbody>
             <tr><td>Neutrino-2 in smolcore 0.5.0</td><td>10.49 GB</td><td><b>7.34 GB</b></td></tr>
@@ -162,8 +194,10 @@
         </table></div>
         <p class="note">measured in steps of 250 MiB, one run a step. newer Fermion versions were not measured. both 4-bit histories change some of the model's word choices.</p>
         <h3>speed against Fermion's engine</h3>
-        <p>we raced both engines on the same card with the original Neutrino-2. smolcore writes faster with one chat and gets the first word out sooner. Fermion still reads long prompts about 1.8 times as fast.</p>
-        <div class="scroll"><table>
+        <p>we raced both engines on the same card with the original Neutrino-2. with one chat, smolcore writes faster (143.7 against 136.2 tokens per second) and gets the first word out sooner. Fermion still reads long prompts about 1.8 times as fast.</p>
+        <details>
+          <summary>all 10 measurements</summary>
+        <div class="scroll" tabindex="0" role="region" aria-label="table, scrolls sideways"><table>
           <thead><tr><th>measured</th><th>smolcore</th><th>Fermion 0.3.42</th><th>faster</th></tr></thead>
           <tbody>
             <tr><td>writing, one chat</td><td>143.7 tokens/s</td><td>136.2 tokens/s</td><td>smolcore</td></tr>
@@ -179,6 +213,7 @@
           </tbody>
         </table></div>
         <p class="note">run on December 27, 2026. our side was an unreleased test version between smolcore 0.4.0 and 0.5.0, and we haven't repeated the race with 0.5.0. "not decided" means neither engine won by the rule we fixed beforehand.</p>
+        </details>
 
         <h2 id="method">how the cut works</h2>
         <p>Neutrino-2 is a mixture-of-experts model. each of its 24 layers holds 128 small networks called experts, and a router picks 8 of them for every token. many of those experts, and many units inside them, are rarely used.</p>
@@ -187,7 +222,7 @@
           <li><b>cut.</b> we remove the units and whole experts that lose the least score per byte saved. if the router wants an expert that is gone, it takes the next best one.</li>
           <li><b>choose the text carefully.</b> the calibration text decides what survives. smoltrino used articles, reasoning, code, several languages and instructions. smoltrino-reader used only reading questions, and that is why it can only read.</li>
         </ul>
-        <div class="scroll"><table>
+        <div class="scroll" tabindex="0" role="region" aria-label="table, scrolls sideways"><table>
           <thead><tr><th>removed</th><th>smoltrino</th><th>smoltrino-reader</th></tr></thead>
           <tbody>
             <tr><td>whole experts, of 3,072</td><td>685</td><td>1,486</td></tr>
@@ -197,11 +232,12 @@
 
         <h2 id="run">run it</h2>
         <p>you need Linux, an NVIDIA graphics card and Python 3.11 or newer. we tested on an RTX 5070 and an RTX 3080. the first start takes a few minutes while smolcore compiles for your card.</p>
-        <pre><code>python3 -m venv smol &amp;&amp; source smol/bin/activate
+        <div class="code"><button class="copy" type="button" id="copy">copy</button>
+        <pre tabindex="0"><code id="cmd">python3 -m venv smol &amp;&amp; source smol/bin/activate
 pip install git+https://github.com/therodentcompany/smolcore
 
 hf download therodentcompany/smoltrino --local-dir smoltrino
-smolcore --model smoltrino/smoltrino.ncut3 --parallel 1</code></pre>
+smolcore --model smoltrino/smoltrino.ncut3 --parallel 1</code></pre></div>
         <p>then open <code>http://127.0.0.1:8000</code> or point any OpenAI client at it.</p>
 
         <h2 id="limits">known limits</h2>
@@ -218,9 +254,61 @@ smolcore --model smoltrino/smoltrino.ncut3 --parallel 1</code></pre>
         <p>questions: <a href="mailto:hi@therodentcompany.org">hi@therodentcompany.org</a></p>
       </footer>
     </div>
-    <script type="module">
-      import { mountRat } from "../rat-background.js";
-      mountRat(document.getElementById("rat"), { model: "../assets/rat.glb", startAngle: 4.0, zoom: 1.15, pixelSize: 3 });
+    <script>
+      const kept = {"smoltrino": "009989999533099998984986033960989399399000998941937980599960584999800593788996995990709954766979560818763679999990039953799992098063995958965970905980837039002900999890732997559989769791185499098400455999998929899249257094263508360920940099980979980009899984769892928079990699099399556916399969900999949989832300909889951996950299959679769598399995885809929938929957939975998948689999709097970999684849986573099569999372408795980048939252099600897960749370969959999497979391994899398699047972964995095987962589905549479485899699868496908869399803179979069439927867898920309299309756989730999770909999592709297970099009849089560989929990295006703730483773653659770695509904294099239552764096563639620906313736620294586199969663371992259397900039095804978094429895989194170099590899097999999969900070990950080900090059999079990990990090996990799980909080999790090900999949009999800990999099909999099790999990998959900697099099999928970909946490799969998069994099979903990090009990099985999079590986090998500999903009900009999995909999988909909905099900099980089000900989080380950990090599995995600004706078909590990999900999759099399904087999009099809909983498098089990990099907088909799959890999899990799009929962380906909099999986979960099069999750549099009999009596907079909909909990290999097099000999979909499999090909009959950990004996590998098099990099946087690900909990799099909909003099009009799997008997999909998909998890869070890900006056730809994580909991799700909990199999905697970990900999909968889970890990988989900990969009998998984999909999990090079690097000999707090008698000999000890909999999099000908999900699599999009899889609999999099909889909599896990999999999009097990079938960000006909909990397999988980962099097099999999079009009909795093999000090940009079989009999909095909006979959399847068999990609990097089900099897909799005899949999090583990938897970809908999094890590099400800090090569999990480998099570008990794772790099059979960979998489799990989099098094090893090099909895039964097990597960799649080996989090093890939048035686690083930886999039485499998900493990923935890995392687909909959799190430833909539499687683960976990995977969906599957066894529707784458684786783079539808680848967689079347873330860790058698897060003907574788000497698095000977876993956798600509908899908790990089999300979990900000999999979905006004999889967090039045900780495038090909099802908099000004360963590997909988909909509909640599997370998999609799989890989990600099989094496099999709999999909990999059887699799699998398900909889070909085940990899075909997908698980989950889995908790099998969999689094997890905999999979999090989995990869997909990698699990089998970990938899090809097890090999990999999999998399099000990999998999090897969999900009890800999890089000996869990050999900990090909993999889996909880600997870699949590379997996899005980888609390906098980960093099900909909908909009999599270994790500300799968795679967906889979809009049053905459039099999066830497999090881999256913900092999779887898099909009639509897529798690060993904800039939907960", "reader": "008988689500085396980942010550969098198000996901223970058810020598200090474816995390605943540949430306510073904270030601380560094002582850704850900900014009000600909550000796435666709040063289098000202898892900580005125090000206060500820098760778730009893060438340016069990276089299023314248918900980918249600000709069830370820199739449569298039590840509918904803606309620983917046899409095930762483729746222099409366170102030980025804020039200790700639310967727836092779090092599094369000731830380093832700040600438209084486284568446904268099602059959019206900750595900009089200426908700997070608887072500097520096009708039340568909270054003603310332250500028750364205901080099018340610095041429100902010724200092284184838540051752258045800028040600807090105703936070000099070497080989899609900070990900080800090048990079090060890090795800799470009080069000090900999800009689000990999098900909009790009090498909800096099099878003800009906000602907968008990079909800990040009990050703969009000460090097000999603009900006999600000985080709609800099900098030089000900080000000950970000098090580000000600000906090900000900099008007096400060799008099600906500090090089950090084900000009590049030905890990799001900002080005800000990506900060069009939700005099000000000100607040600804908800100689087076000090000909499089090900009709940600004080050880095099970090900053590900909090098098409009000009002009507967000990895909983800097840649000370500006006000700994080706061798000603090090899805003000670000998000900700040090950820886000590069009708990800096909790040000005000090000999007000000098000999000090609904999009000906998900089091599000799009009989999009909075909009690990078989990008004090008000060000005909908990097980070800600098090079979987048000000900094090870000090800006008789009897907000706000947900090204000906300005790090048900059557906689003059006867090540650000086000703904700030090000000000000000090009090950280400000040006960300751000080050803500007605039066560949099000090090770000000408050039000095070056000658008020660904090050690805004005302530000200004495010073040070700050690810903800550040423908608906035000000000505009097003280660043400670053966500048304050590215600001300040236440000023400030200903004037020430030400370000350030000002204104400000060150080000870550460300008000009900008905590080005090000509760500000708574936303005000499888803050020000000700090008090004089000400087000000040460040096804204706909006807000099990200658900409499900090836790500090606070296085068001968400007070990009845299089058090096900407850000909040400890609000907694000207060909050800990808000099788969800680000980090900999090079899040000094960509076609000090099980009080900990900890000504085000000099900990094869076377066000690970896099000070900005000009850000650870009000080708700000400000990090000090970009990000000000007000000000000002000000009000000000000000000010000300000000000007400000000000091000100300000000000000305000000517000078505701009004000000036017089906022410080072080051083000012900000908328080384036600005029008560008793600050000400000016509606900"};
+      kept.neutrino = "9".repeat(3072);
+      const says = {
+        neutrino: "Neutrino-2 is the original, with all 3,072 experts.",
+        smoltrino: "smoltrino drops 685 of the 3,072 experts and trims others.",
+        reader: "smoltrino-reader drops 1,486 of them, nearly half.",
+      };
+      const names = { neutrino: "Neutrino-2", smoltrino: "smoltrino", reader: "smoltrino-reader" };
+      const ink = { neutrino: [168, 158, 152], smoltrino: [224, 127, 112], reader: [111, 131, 238] };
+      const canvas = document.getElementById("map"), g = canvas.getContext("2d"), read = document.getElementById("read"), help = read.textContent;
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      let now = "smoltrino", from = null, start = 0, cols = 128, cell = 6, frame = 0;
+      const level = (m, i) => +kept[m][i] / 9;
+      // a trimmed expert never looks as dark as a removed one
+      const shade = (m, i) => { const v = level(m, i), a = v ? 0.22 + 0.78 * v * v : 0; return ink[m].map((c, k) => [30, 24, 22][k] * (1 - a) + c * a); };
+
+      function draw(t) {
+        const p = from ? Math.min(1, (t - start) / 450) : 1, e = 1 - Math.pow(1 - p, 3), gap = cell > 4 ? 1 : 0.5;
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < 3072; i++) {
+          let c = shade(now, i);
+          if (p < 1) { const o = shade(from, i); c = c.map((v, k) => o[k] + (v - o[k]) * e); }
+          g.fillStyle = `rgb(${c.map(Math.round)})`;
+          g.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell - gap, cell - gap);
+        }
+        if (p < 1) frame = requestAnimationFrame(draw); else from = null;
+      }
+      function size() {
+        cols = canvas.clientWidth < 600 ? 64 : 128;
+        const dpr = Math.min(3, devicePixelRatio || 1); cell = canvas.clientWidth / cols;
+        canvas.width = canvas.clientWidth * dpr; canvas.height = cell * (3072 / cols) * dpr; canvas.style.height = cell * (3072 / cols) + "px";
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); from = null; draw(0);
+      }
+      function show(m, before = now) {
+        cancelAnimationFrame(frame); now = m; document.getElementById("says").textContent = says[m]; read.textContent = help;
+        from = still.matches || before === m ? null : before; start = performance.now(); draw(start);
+      }
+      document.querySelectorAll(".pick input").forEach((r) => r.addEventListener("change", () => show(r.value)));
+      canvas.addEventListener("pointermove", (e) => {
+        const x = Math.floor(e.offsetX / cell), y = Math.floor(e.offsetY / cell), i = y * cols + x;
+        if (x < 0 || x >= cols || i < 0 || i >= 3072) return;
+        const v = level(now, i), where = `layer ${Math.floor(i / 128) + 1}, expert ${(i % 128) + 1}: `;
+        read.textContent = where + (v === 0 ? "removed" : v === 1 ? "kept (almost) whole" : `about ${Math.round(v * 100)}% kept`) + ` in ${names[now]}`;
+      });
+      canvas.addEventListener("pointerleave", () => { read.textContent = help; });
+      document.querySelector(".pick input:checked").checked && (now = document.querySelector(".pick input:checked").value);
+      size(); addEventListener("resize", size); show(now, "neutrino");
+
+      const copy = document.getElementById("copy");
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); copy.textContent = "copied"; }
+        catch { getSelection().selectAllChildren(document.getElementById("cmd")); copy.textContent = "selected"; }
+        setTimeout(() => (copy.textContent = "copy"), 1600);
+      });
     </script>
     <script data-goatcounter="https://therodentcompany.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   </body>
